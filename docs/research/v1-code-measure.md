@@ -393,7 +393,7 @@ comment 줄 14,795줄 가운데 인용이 맞은 줄은 2,443줄이고, 맞은 �
 - **v1 변환기를 들고 가는 비용:** `translator/`는 production 1,805줄에 test 2,464줄(`#[test]` 75개)이 붙는다. 여기에 test 지원인 `bin/fake-claude.rs` 603줄과 `fakes/claude_replay.rs` 646줄, 녹음한 claude CLI 2.1.309 · 2.1.316 원문 fixture 32개가 더해진다. 변환기는 앱 실행 파일의 mode(`CLAUDE_TRANSLATOR_MODE`)로 돈다. `main.rs`가 Tauri보다 먼저 이 mode를 가른다.
 - `runtime.rs`는 crate의 `AcpAgent`로 띄우지 않는다. env를 통째로 바꾸고, 자식을 `setsid`로 새 session에 둔다(`process.rs`). 끌 때는 `killpg`로 group째 끈다. ACP crate는 `agent-client-protocol ~2.0`에 묶여 있다. 2.2.0이 schema 1.9.1을 끌어오기 때문이고, `initialize` 같은 요청은 날 JSON으로 보낸다.
 - Runtime 실행 파일은 login shell의 PATH에서 찾는다(`discovery.rs`). Finder에서 띄운 앱은 launchd의 빈약한 env를 받으므로, `login_env.rs`가 `getpwuid_r`로 login shell을 찾고 그 shell이 찍은 env를 읽는다. 데몬이 launchd job으로 돌면 같은 문제를 만난다.
-- 로그인 확인은 Runtime 명령으로 한다. Claude는 `claude auth status --json`, Codex는 `codex login status`의 exit code를 본다. 로그인 명령은 앱이 띄우지 않고 Terminal에 새 shell을 열어 친다. ACP 표준 `authMethods`는 쓰지 않는다.
+- 로그인 확인은 Runtime 명령으로 한다. Claude는 `claude auth status --json`, Codex는 `codex login status`의 exit code를 본다. 로그인 명령은 앱이 띄우지 않고 Terminal에 새 shell을 열어 친다. host는 ACP `authenticate`를 부르지 않고, Claude 변환기는 `initialize` 응답의 `authMethods`를 빈 목록으로 알린다(`translator/machine.rs`).
 - Codex는 codex-acp로 잇는다. test fixture는 codex-acp 2.2.2 원문 5개이고, `bin/fake-acp-agent.rs`(1,615줄)가 그것을 되감는다.
 - Runtime 프로세스에는 `RUNTIME_KEY_ENV`로 이번 실행의 key를 찍는다. app `processes/`가 이 key로 "이 앱이 띄운 Runtime"을 알아본다.
 
