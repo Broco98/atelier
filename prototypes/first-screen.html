@@ -1,0 +1,405 @@
+<!DOCTYPE html>
+<!--
+  PROTOTYPE - 버릴 코드다. 제품에 옮기지 않는다. (이슈 #676)
+  묻는 것: 일 목록이 중심인 첫 화면에서 main과의 대화를 어디에 두나.
+  안: D 사이드바(2026-12-25에 이 안으로 정함) / A 늘 보임 / B 필요할 때 펼침 / C 고른 일을 따라감. 주소 끝의 #D-1 이 안과 장면이다.
+  색과 글꼴은 일부러 정하지 않았다.
+-->
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>첫 화면 시제품</title>
+<style>
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0}
+body{display:flex;flex-direction:column;font:14px/1.5 system-ui,sans-serif;color:#222;background:#fff;word-break:keep-all;overflow-wrap:anywhere}
+button,input,textarea,select{font:inherit;color:inherit}
+button{cursor:pointer;background:#fff;border:1px solid #bbb;border-radius:6px;padding:5px 10px;white-space:nowrap;flex:none}
+button:hover{background:#f2f2f2}
+button.pri{background:#222;color:#fff;border-color:#222}
+button.link{border:0;padding:2px 4px;background:none;text-decoration:underline}
+:focus-visible{outline:2px solid #222;outline-offset:1px}
+input,textarea{border:1px solid #bbb;border-radius:6px;padding:7px 9px;width:100%;background:#fff}
+h2,h3,p{margin:0}h2{font-size:16px}h3{font-size:13px;color:#555}
+.mut{color:#666}.sm{font-size:12.5px}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.sp{flex:1}
+
+/* 시제품 조종 띠 - 디자인의 일부가 아니다 */
+#proto{background:#111;color:#fff;padding:8px 12px;display:flex;gap:6px 14px;align-items:center;flex-wrap:wrap;font-size:13px}
+#proto button{background:#111;color:#fff;border-color:#555;padding:3px 9px}
+#proto button[aria-pressed=true]{background:#fff;color:#111}
+#proto .try{flex-basis:100%;color:#ccc}
+
+#app{flex:1;min-height:0;display:flex;flex-direction:column;position:relative}
+.top{display:flex;gap:10px;align-items:center;padding:8px 14px;border-bottom:1px solid #ddd}
+.body{flex:1;min-height:0;display:grid}
+.col{min-height:0;overflow:auto;padding:14px}
+.side{border-left:1px solid #ddd}
+
+.A .body{grid-template-columns:minmax(0,1fr) 350px}
+.B .body{grid-template-columns:minmax(0,1fr)}
+.C .body{grid-template-columns:320px minmax(0,1fr)}
+.A .body.plan,.B .body.plan{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.C .body.plan{grid-template-columns:250px minmax(0,1fr) minmax(0,1fr)}
+.B .list{max-width:860px;margin:0 auto}
+
+.sec{margin-bottom:20px}
+.sec>h3{margin-bottom:6px}
+.item{border:1px solid #ddd;border-radius:8px;margin-bottom:6px;background:#fff}
+.item.sel{border-color:#222;box-shadow:0 0 0 1px #222}
+.item>button{display:block;width:100%;white-space:normal;text-align:left;border:0;background:none;padding:9px 12px;border-radius:8px}
+.item .t{display:flex;gap:2px 8px;align-items:baseline;flex-wrap:wrap}.item .t .mut{white-space:nowrap}
+.item b{font-weight:600}
+.tag{font-size:12px;border:1px solid #888;border-radius:4px;padding:0 5px;white-space:nowrap}
+.tag.now{background:#222;color:#fff;border-color:#222}
+.in{padding:0 12px 12px}
+.empty{border:1px dashed #bbb;border-radius:8px;padding:16px;color:#555}
+.card{border:1px solid #888;border-radius:8px;padding:12px;margin-bottom:12px}
+.card>*+*{margin-top:8px}
+.bar{height:6px;background:#e5e5e5;border-radius:3px}.bar i{display:block;height:100%;background:#666;border-radius:3px}
+
+.chat{display:flex;flex-direction:column;height:100%;min-height:0}
+.chat header{padding:9px 14px;border-bottom:1px solid #ddd}
+.log{flex:1;min-height:0;overflow:auto;padding:14px;display:flex;flex-direction:column;gap:9px}
+.msg{max-width:92%;border:1px solid #ddd;border-radius:8px;padding:7px 10px;white-space:pre-wrap;overflow-wrap:anywhere}
+.msg.me{align-self:flex-end;background:#eee;border-color:#eee}
+.msg.act{border-style:dashed;color:#555;font-size:12.5px}
+.chat form{padding:10px 14px;border-top:1px solid #ddd}
+.chat form .row{flex-wrap:nowrap}
+.pane{padding:0;overflow:hidden}
+
+.ws{display:grid;height:100%;min-height:0;grid-template-rows:auto minmax(220px,1fr)}
+.ws .info{padding:14px;overflow:auto}
+.ws .talk{border-top:1px solid #ddd;min-height:0}
+.C .ws,.A .ws{grid-template-rows:minmax(0,1.3fr) minmax(200px,1fr)}
+.C .ws.rv,.A .ws.rv{grid-template-rows:minmax(0,1fr) 190px}
+.B .ws{grid-template-rows:none;grid-template-columns:minmax(0,1fr) 360px}
+.B .ws .talk{border-top:0;border-left:1px solid #ddd}
+
+details{border:1px solid #ddd;border-radius:6px;padding:7px 10px;margin-bottom:5px}
+summary{cursor:pointer}
+.ev{margin-top:6px;padding:8px;background:#f5f5f5;border-radius:4px}
+.shots{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.shot{border:1px solid #bbb;background:#fff;height:80px;display:grid;place-items:center;font-size:12px;color:#666}
+.crit{display:flex;gap:6px;margin-bottom:5px}
+
+.dock{border-top:1px solid #bbb;padding:10px 14px;background:#fff}
+.dock form{max-width:860px;margin:0 auto}
+.dock .row{flex-wrap:nowrap}
+.sheet{position:absolute;left:0;right:0;bottom:0;height:72%;background:#fff;border-top:2px solid #222;box-shadow:0 -6px 24px #0003}
+.sheet .chat{max-width:860px;margin:0 auto}
+#toast{position:fixed;left:50%;bottom:78px;transform:translateX(-50%);background:#222;color:#fff;border-radius:8px;padding:9px 14px;max-width:90vw}
+#toast:empty{display:none}
+dialog{border:1px solid #888;border-radius:10px;padding:18px;width:min(460px,92vw)}
+dialog::backdrop{background:#0005}
+dialog form>*+*{margin-top:10px}
+label{display:block}
+/* D: 왼쪽은 이동, 가운데는 고른 것 */
+#app.D{flex-direction:row}
+.nav{width:248px;flex:none;background:#f5f5f5;border-right:1px solid #ddd;display:flex;flex-direction:column;min-height:0}
+.nav .scroll{flex:1;min-height:0;overflow:auto;padding:0 8px 8px}
+.nav .fix{padding:10px 8px}
+.nav button{display:flex;gap:8px;align-items:center;width:100%;text-align:left;border:0;background:none;padding:6px 8px}
+.nav button:hover{background:#e8e8e8}
+.nav button[aria-current=page]{background:#dcdcdc;font-weight:600}
+.ic{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.nav .hd{display:flex;align-items:center;margin-top:14px}
+.nav .hd button{width:auto;color:#666;font-size:12.5px;gap:4px;padding:4px 8px}
+.nav .hd .ic{width:14px;height:14px}.nav .hd .add .ic{width:17px;height:17px}
+.nav .kids button{padding-left:34px}
+.nav .kids p{padding:3px 8px 3px 34px}
+.from{display:flex;gap:8px;align-items:center;font-size:12.5px;color:#555;padding-bottom:8px}
+.from button{border:0;padding:0 4px;background:none}
+.nav h3{padding:14px 8px 4px;font-size:12px;font-weight:600}
+.nav .nm{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.g{width:15px;flex:none;text-align:center;font-size:12px;color:#777}.g.now{color:#111}
+.cnt{background:#222;color:#fff;border-radius:9px;padding:0 7px;font-size:12px;font-weight:400}
+.D .rail{width:auto;display:flex;flex-direction:column;gap:4px;padding:10px 6px;border-right:1px solid #ddd;background:#f5f5f5}
+.rail button{position:relative;border:0;background:none;padding:7px;line-height:0}.rail button[aria-current]{background:#dcdcdc}
+.rail .cnt{position:absolute;top:-2px;right:-3px;line-height:1.4;font-size:10px;padding:0 5px}
+.main{flex:1;min-height:0;display:flex;flex-direction:column}
+.main>.two{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr)}
+.main>.two.plan{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.main>.two.work{grid-template-columns:minmax(0,1fr) 260px}
+.main>.two.rv{grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr)}
+.D .list{max-width:760px;margin:0 auto}
+.D .dock form{max-width:760px}
+.D .log>*,.D .chat form>*,.D .above>*{width:100%;max-width:720px;margin-inline:auto}
+.D .log .msg{width:fit-content;margin-inline:max(0px,(100% - 720px)/2)}
+.D .log .msg.me{margin-left:auto}
+.above{padding:0 14px}.above .card{margin:0 auto}
+@media(max-width:900px){
+  .nav{width:200px}
+  .main>.two.plan,.main>.two.work,.main>.two.rv{grid-template-columns:minmax(0,1fr);overflow:auto}
+  .main>.two.plan>.pane,.main>.two.rv>.pane{min-height:320px}
+  .main>.two.rv>.side{order:-1}.main .side{border-left:0;border-top:1px solid #ddd}
+}
+@media(max-width:720px){
+  .A .body,.C .body,.A .body.plan,.B .body.plan,.C .body.plan{grid-template-columns:minmax(0,1fr);overflow:auto}
+  .side{border-left:0;border-top:1px solid #ddd;min-height:380px}
+  .C .body.plan>.list{display:none}
+  .B .ws{grid-template-columns:minmax(0,1fr)}.B .ws .talk{border-left:0;border-top:1px solid #ddd;min-height:300px}
+}
+</style>
+</head>
+<body>
+<div id="proto" role="toolbar" aria-label="시제품 조종"></div>
+<div id="app"></div>
+<div id="toast" role="status"></div>
+<dialog id="reg" aria-labelledby="regh">
+  <form id="regf">
+    <h2 id="regh">프로젝트 등록</h2>
+    <label>폴더 경로나 git 주소 <span class="mut sm">(여러 개면 줄을 바꿔 적습니다)</span>
+      <textarea id="regrepos" rows="3" required>~/code/blog-web
+git@example.com:me/blog-api.git</textarea></label>
+    <label>이름 <input id="regname" value="블로그" required></label>
+    <p class="mut sm">home repo는 새로 만듭니다. skill, 지시문, 지식 문서가 여기에 모입니다. main에게 말해도 똑같이 등록됩니다.</p>
+    <div class="row"><span class="sp"></span><button type="button" data-act="regclose">취소</button><button class="pri">등록</button></div>
+  </form>
+</dialog>
+<script>
+{
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+const NAMES = {D:'사이드바', A:'늘 보임', B:'필요할 때 펼침', C:'고른 일을 따라감'};
+const SCENES = [
+  ['아침에 열기','무엇부터 해야 할지 바로 보이나요? main은 거슬리지 않나요?'],
+  ['기획하기','main에게 조건을 말해 보세요. spec에 더해집니다. spec을 직접 고쳐도 됩니다.'],
+  ['시작하기','"작업공간 만들기"를 누르세요. 일이 넘어간 것이 느껴지나요?'],
+  ['답하기','질문에 답하면 다음 기다리는 일로 넘어갑니다. 흐름이 끊기지 않나요?'],
+  ['리뷰하기','조건을 열어 증거를 보고, merge하거나 고칠 점을 돌려보내세요.'],
+  ['프로젝트 등록','등록한 뒤 프로젝트 목록에 나타납니다.'],
+];
+
+function fresh(){ return {
+  view:'home', sel:null, sheet:false, nav:true, topic:'main', proj:'', made:false,
+  open:{'상점':true}, secs:{proj:true, talk:true}, from:null, seen:null,
+  projects:['상점','사내 도구'],
+  topics:{main:'이어지는 대화', plan:'알림 묶어 보내기', idea:'결제 화면 개편 구상'}, // main은 늘 하나, 나머지는 따로 나눈 긴 주제
+  main:{
+    plan:[['me','알림이 너무 자주 와. 묶어서 보내고 싶어.'],['ai','상점 프로젝트의 알림 코드를 읽었습니다. 지금은 주문마다 하나씩 보냅니다. 10분 단위로 묶는 초안을 spec에 적었습니다.'],['act','spec을 저장함']],
+    idea:[['me','결제 화면을 통째로 바꾸면 어떨까?'],['ai','지금 화면의 단계는 네 개입니다. 두 개로 줄이는 방향을 먼저 비교해 보겠습니다.']],
+    main:[['ai','아침 기준으로 밤사이 두 건이 끝났고, 세 건이 답을 기다립니다. 결제 재시도부터 보시면 좋겠습니다. 다른 일이 이 답을 기다립니다.']],
+  },
+  spec:{title:'알림 묶어 보내기', goal:'10분 안에 생긴 주문 알림을 하나로 묶어 보낸다. 결제 실패 알림은 바로 보낸다.',
+    crit:['10분 안의 주문 3건이 알림 하나로 온다','결제 실패 알림은 묶지 않고 바로 온다']},
+  ws:[
+    {id:'pay',p:'상점',n:'결제 재시도',k:'ask',ago:'12분 전',q:'결제가 실패하면 몇 번까지 다시 시도할까요?',ctx:'spec에 횟수가 없습니다. 지금 코드는 다시 시도하지 않습니다. worker 하나가 이 답을 기다립니다.',opts:['3번까지','5번까지'],
+      w:[['재시도 로직','기다림'],['실패 화면','끝남']],chat:[['ai','실패 화면은 끝났습니다. 재시도 횟수를 정해 주시면 나머지를 이어 갑니다.']]},
+    {id:'log',p:'사내 도구',n:'로그 정리',k:'ask',ago:'40분 전',q:'branch를 push해도 될까요?',ctx:'원격 저장소에 chore/log-cleanup을 올립니다. commit 4개, 파일 9개입니다.',opts:['허락','거절'],
+      w:[['로그 형식 통일','끝남']],chat:[['ai','정리가 끝나 push 허락을 기다립니다.']]},
+    {id:'login',p:'상점',n:'로그인 개선',k:'review',ago:'새벽 3:20',w:[['로그인 화면','끝남'],['세션 유지','끝남']],
+      sum:['로그인 상태를 30일 유지합니다. 가장 중요한 변경입니다.','잘못된 비밀번호 안내를 한 줄로 줄였습니다.','쓰지 않는 옛 세션 코드를 지웠습니다.'],
+      crit:[['앱을 껐다 켜도 로그인이 유지된다','ok','데몬이 확인','session.spec 12개 통과, 종료 코드 0'],['비밀번호가 틀리면 이유를 보여 준다','ok','데몬이 확인','login-error.spec 4개 통과','shots'],['로그아웃하면 세션이 지워진다','ok','데몬이 확인','logout.spec 3개 통과'],['느린 네트워크에서도 화면이 멈추지 않는다','no','확인 못 함','느린 네트워크를 흉내 내는 테스트가 없습니다. lead는 괜찮다고 보고했습니다.'],['기존 사용자가 다시 로그인하지 않는다','ok','검증 agent의 보고','옛 세션으로 열어 로그인된 것을 보았습니다.']],
+      chat:[['ai','구현과 검증이 끝났습니다. 조건 하나는 확인하지 못했습니다.']]},
+    {id:'search',p:'상점',n:'검색 속도',k:'work',ago:'8분 전',w:[['색인 만들기','끝남'],['검색 API','끝남'],['결과 화면','작업 중']],chat:[['ai','worker 셋 가운데 둘이 끝났습니다. 결과 화면을 기다립니다.']]},
+    {id:'docs',p:'사내 도구',n:'설치 문서 정리',k:'work',ago:'방금',w:[],chat:[['ai','문서가 짧아 worker 없이 직접 고치고 있습니다.']]},
+    {id:'typo',p:'상점',n:'안내 문구 오타',k:'done',ago:'새벽 1:05',end:'merge됨',w:[],chat:[['ai','오타 여섯 곳을 고쳐 merge했습니다.']]},
+    {id:'dep',p:'사내 도구',n:'의존성 올리기',k:'done',ago:'새벽 2:40',end:'merge됨',w:[],chat:[['ai','의존성 11개를 올렸고 테스트가 모두 통과했습니다.']]},
+  ]};
+}
+let S = fresh(), V = 'D', scene = 1, tt;
+
+const find = id => S.ws.find(w => w.id === id);
+const shown = k => S.ws.filter(w => k.includes(w.k) && (!S.proj || w.p === S.proj));
+const waiting = () => shown(['ask','review']);
+function toast(t){ $('#toast').textContent = t; clearTimeout(tt); tt = setTimeout(() => $('#toast').textContent = '', 3600); }
+
+/* ── 조각 ── */
+function progress(w){
+  if (w.k === 'ask') return w.q;
+  if (w.k === 'review') return `조건 ${w.crit.length}개 중 ${w.crit.filter(c => c[1] === 'ok').length}개 확인됨`;
+  if (w.k === 'done') return w.end;
+  const d = w.w.filter(x => x[1] === '끝남').length;
+  return w.w.length ? `worker ${w.w.length} 중 ${d} 끝남` : 'lead 작업 중';
+}
+const TAG = {ask:'답할 것', review:'검토할 것', work:'진행 중', done:'끝남'};
+function item(w, inline){
+  const sel = S.sel === w.id, open = inline && sel && w.k === 'ask';
+  return `<div class="item ${sel ? 'sel' : ''}"><button data-act="pick" data-id="${w.id}" ${inline && w.k === 'ask' ? `aria-expanded="${open}"` : ''}>
+    <span class="t"><span class="tag ${w.k === 'ask' || w.k === 'review' ? 'now' : ''}">${TAG[w.k]}</span><b>${esc(w.n)}</b><span class="mut sm">${esc(w.p)}</span><span class="sp"></span><span class="mut sm">${w.ago}</span></span>
+    <span class="mut">${esc(progress(w))}</span>
+    ${w.k === 'work' && w.w.length ? `<div class="bar"><i style="width:${100 * w.w.filter(x => x[1] === '끝남').length / w.w.length}%"></i></div>` : ''}
+  </button>${open ? `<div class="in">${ask(w, true)}</div>` : ''}</div>`;
+}
+function list(inline){
+  const n = waiting();
+  const sec = (h, l, e) => `<div class="sec"><h3>${h}</h3>${l.map(w => item(w, inline)).join('') || `<div class="empty">${e}</div>`}</div>`;
+  return `<div class="list">${sec(`나를 기다리는 일 ${n.length || ''}`, n, '기다리는 일이 없습니다. 모두 답했습니다.')}${sec('진행 중', shown(['work']), '진행 중인 일이 없습니다.')}${sec('지난번 이후 끝난 일', shown(['done']), '새로 끝난 일이 없습니다.')}</div>`;
+}
+function ask(w, link){
+  return `<p class="mut">${esc(w.ctx)}</p><div class="row" style="margin-top:8px">${w.opts.map((o, i) => `<button class="${i ? '' : 'pri'}" data-act="answer" data-id="${w.id}" data-v="${esc(o)}">${esc(o)}</button>`).join('')}
+    ${link ? `<button class="link" data-act="open" data-id="${w.id}">lead와 이야기하기</button>` : ''}</div>`;
+}
+function review(w){
+  return `<div class="card"><h3>중요한 변경부터</h3><ol style="margin:4px 0 0;padding-left:20px">${w.sum.map(x => `<li>${esc(x)}</li>`).join('')}</ol><button class="link">diff 보기 (시제품에는 없음)</button></div>
+  <h3 style="margin-bottom:6px">완료 조건과 증거</h3>${w.crit.map(c => `<details ${c[1] === 'no' ? 'open' : ''}><summary>${c[1] === 'ok' ? '✓' : '?'} ${esc(c[0])} <span class="tag">${c[2]}</span></summary><div class="ev">${esc(c[3])}${c[4] ? '<div class="shots" style="margin-top:8px"><div class="shot">시안</div><div class="shot">실제 화면</div></div>' : ''}</div></details>`).join('')}
+  <div class="card" style="margin-top:12px"><label>고칠 점 <textarea id="fix" rows="2" placeholder="고칠 점을 적어 lead에게 돌려보냅니다"></textarea></label>
+  <div class="row"><button data-act="back" data-id="${w.id}">돌려보내기</button><span class="sp"></span><span class="sm">확인 못 한 조건 ${w.crit.filter(c => c[1] !== 'ok').length}개</span><button class="pri" data-act="merge" data-id="${w.id}">merge하기</button></div></div>`;
+}
+function chat(key, log, who, head, above = ''){
+  return `<div class="chat"><header class="row">${head}</header><div class="log">${log.map(m => `<div class="msg ${m[0]}">${esc(m[1])}</div>`).join('')}</div>${above && `<div class="above">${above}</div>`}
+    <form data-chat="${key}"><div class="row"><input id="in-${key}" aria-label="${esc(who)}에게 말하기" placeholder="${esc(who)}에게 말하기" autocomplete="off"><button class="pri">보내기</button></div></form></div>`;
+}
+function mainChat(extra = ''){
+  return chat('main', S.main[S.topic], 'main', `<b>main</b><select id="topic" aria-label="대화 주제" style="max-width:190px">${Object.entries(S.topics).map(([k, t]) => `<option value="${k}" ${k === S.topic ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select><button data-act="newtopic" aria-label="새 주제">+</button><span class="sp"></span>${extra}`);
+}
+const planBtn = () => S.view !== 'plan' && S.topic === 'plan' && !S.made ? '<button data-act="plan">spec 펼치기</button>' : '';
+function wsPage(w, backLabel){
+  const mid = w.k === 'ask' ? `<div class="card"><b>${esc(w.q)}</b>${ask(w)}</div>` : w.k === 'review' ? review(w) : `<div class="card"><b>${esc(progress(w))}</b></div>`;
+  return `<div class="ws ${w.k === 'review' ? 'rv' : ''}"><div class="info"><div class="row" style="margin-bottom:12px"><button data-act="home">${backLabel}</button><h2>${esc(w.n)}</h2><span class="mut">${esc(w.p)}</span><span class="tag">${TAG[w.k]}</span></div>${mid}
+    ${w.w.length && w.k !== 'review' ? `<h3>worker</h3>${w.w.map(x => `<div class="row"><span>${esc(x[0])}</span><span class="sp"></span><span class="mut">${x[1]}</span></div>`).join('')}` : ''}</div>
+    <div class="talk">${chat('lead', w.chat, 'lead', `<b>lead</b><span class="mut">${esc(w.n)}</span>`)}</div></div>`;
+}
+function specPane(){
+  return `<div class="row" style="margin-bottom:10px"><h2>spec</h2><span class="mut sm">main은 아틀리에 도구로만 여기에 씁니다</span></div>
+    <label>이름 <input data-spec="title" value="${esc(S.spec.title)}"></label>
+    <label style="margin-top:10px">무엇을 만드나 <textarea data-spec="goal" rows="4">${esc(S.spec.goal)}</textarea></label>
+    <h3 style="margin:12px 0 6px">완료 조건</h3>${S.spec.crit.map((c, i) => `<div class="crit"><input data-crit="${i}" aria-label="완료 조건 ${i + 1}" value="${esc(c)}"><button data-act="delcrit" data-id="${i}" aria-label="조건 지우기">×</button></div>`).join('')}
+    <button data-act="addcrit">조건 더하기</button>
+    <div class="card" style="margin-top:16px"><p>이 spec을 lead가 파일 그대로 읽습니다. 완료 조건은 리뷰 화면에 그대로 다시 나옵니다.</p><button class="pri" data-act="make">작업공간 만들기</button></div>`;
+}
+const top = () => `<div class="top"><b>atelier</b><select id="proj" aria-label="프로젝트 고르기"><option value="">모든 프로젝트</option>${S.projects.map(p => `<option ${p === S.proj ? 'selected' : ''}>${esc(p)}</option>`).join('')}</select><span class="sp"></span><button data-act="reg">프로젝트 등록</button></div>`;
+
+/* ── 세 안: 배치는 서로 나누지 않는다 ── */
+function VariantA(){ // main이 오른쪽에 늘 있다. 답은 목록 안에서 펼친다.
+  if (S.view === 'plan') return `<div class="body plan"><div class="col pane">${mainChat('<button data-act="home">목록으로</button>')}</div><div class="col side">${specPane()}</div></div>`;
+  const w = S.view === 'ws' && find(S.sel);
+  return `<div class="body"><div class="col ${w ? 'pane' : ''}">${w ? wsPage(w, '← 목록') : list(true)}</div><div class="col side pane">${mainChat(planBtn())}</div></div>`;
+}
+function VariantB(){ // 목록이 전부다. main은 아래 입력창이고, 말을 걸면 올라온다.
+  if (S.view === 'plan') return `<div class="body plan"><div class="col pane">${mainChat('<button data-act="home">목록으로</button>')}</div><div class="col side">${specPane()}</div></div>`;
+  const w = S.view === 'ws' && find(S.sel);
+  const dock = S.sheet ? `<div class="sheet">${mainChat(planBtn() + '<button data-act="close">접기</button>')}</div>`
+    : w ? '<div class="dock"><button data-act="sheet">main에게 말하기</button></div>'
+    : `<div class="dock"><form data-chat="main"><div class="row"><button type="button" data-act="sheet">main 대화 열기</button><input id="in-dock" aria-label="main에게 말하기" placeholder="main에게 말하기" autocomplete="off"><button class="pri">보내기</button></div></form></div>`;
+  return `<div class="body"><div class="col ${w ? 'pane' : ''}">${w ? wsPage(w, '← 목록') : list(true)}</div></div>${dock}`;
+}
+function VariantC(){ // 왼쪽은 늘 목록, 오른쪽은 고른 것을 따라간다. 고르지 않으면 main이다.
+  if (S.view === 'plan') return `<div class="body plan"><div class="col list">${list(false)}</div><div class="col side pane">${mainChat('<button data-act="home">spec 접기</button>')}</div><div class="col side">${specPane()}</div></div>`;
+  const w = find(S.sel);
+  return `<div class="body"><div class="col">${list(false)}</div><div class="col side pane">${w ? wsPage(w, '← main으로') : mainChat(planBtn())}</div></div>`;
+}
+
+const GLYPH = {ask:['●','답할 것'], review:['◆','검토할 것'], work:['◐','진행 중'], done:['✓','끝남']};
+const PATHS = {
+  side:'<rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9 4v16"/>',
+  pen:'<path d="M20 12v5a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3V7a3 3 0 0 1 3-3h5"/><path d="M10 14l.6-3L18 3.6a1.7 1.7 0 0 1 2.4 2.4L13 13.4z"/>',
+  main:'<path d="M12 3.5c5 0 8.5 3.2 8.5 7.8s-3.500 7.800-8.500 7.800c-1 0-2-.1-2.900-.4L5 20.500l.7-3.600C4.300 15.500 3.500 13.600 3.500 11.300 3.500 6.700 7 3.500 12 3.500z"/><path d="M9.300 10.200v1.800M14.700 10.200v1.800"/>',
+  home:'<path d="M4 11l8-7 8 7v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"/><path d="M10 20v-5h4v5"/>',
+  shut:'<path d="M3 7.500A2.500 2.500 0 0 1 5.500 5H9l2.500 2.500h7A2.500 2.500 0 0 1 21 10v6.500a2.500 2.500 0 0 1-2.500 2.500h-13A2.500 2.500 0 0 1 3 16.500z"/><path d="M3 11h18"/>',
+  open:'<path d="M3 17V7.500A2.500 2.500 0 0 1 5.500 5H9l2.500 2.500h5A2.500 2.500 0 0 1 19 10v1"/><path d="M3.300 17.400L6 11.800a1.500 1.500 0 0 1 1.300-.8h12.900a1 1 0 0 1 .9 1.400l-2.500 5.700a1.500 1.500 0 0 1-1.400.9H4.300a1.100 1.100 0 0 1-1-1.600z"/>',
+  down:'<path d="M6 9l6 6 6-6"/>', right:'<path d="M9 6l6 6-6 6"/>', plus:'<path d="M12 5v14M5 12h14"/>'};
+const ic = n => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${PATHS[n]}</svg>`;
+function nav(){ // 위는 늘 있는 메뉴(main 포함), 아래는 접고 펼치는 프로젝트와 따로 나눈 대화
+  const talk = S.view === 'plan' || S.view === 'main', w = !talk && find(S.sel), home = !w && !talk;
+  const cur = (on, v = 'page') => on ? `aria-current="${v}"` : '';
+  const cnt = n => n ? `<span class="cnt" aria-label="기다리는 일 ${n}개">${n}</span>` : '';
+  const menu = [['newtopic','pen','새 대화',false], ['main','main','main',talk && S.topic === 'main'], ['home','home','홈',home]];
+  if (!S.nav) return `<div class="rail"><button data-act="nav" aria-label="사이드바 열기" title="사이드바 열기">${ic('side')}</button>${menu.map(([a, i, t, on]) => `<button data-act="${a}" aria-label="${t}" title="${t}" ${cur(on)}>${ic(i)}${a === 'home' ? cnt(waiting().length) : ''}</button>`).join('')}</div>`;
+  const hd = (k, t, add = '') => `<div class="hd"><button data-act="sec" data-id="${k}" aria-expanded="${S.secs[k]}">${t} ${ic(S.secs[k] ? 'down' : 'right')}</button><span class="sp"></span>${add}</div>`;
+  const proj = (p, i) => {
+    const l = S.ws.filter(x => x.p === p), on = !!S.open[p], n = l.filter(x => x.k === 'ask' || x.k === 'review').length;
+    return `<button data-act="fold" data-id="${i}" aria-expanded="${on}" ${cur(!on && w && w.p === p)}>${ic(on ? 'open' : 'shut')}<span class="nm">${esc(p)}</span>${on ? '' : cnt(n)}</button>${on ? `<div class="kids">${l.map(x => `<button data-act="open" data-id="${x.id}" ${cur(w === x)}><span class="nm">${esc(x.n)}</span><span class="g ${x.k === 'ask' || x.k === 'review' ? 'now' : ''}" title="${GLYPH[x.k][1]}" role="img" aria-label="${GLYPH[x.k][1]}">${GLYPH[x.k][0]}</span></button>`).join('') || '<p class="mut sm">아직 작업공간이 없습니다</p>'}</div>` : ''}`;
+  };
+  return `<nav class="nav" aria-label="이동"><div class="fix"><div class="row" style="margin-bottom:8px"><b class="sp" style="padding-left:8px;font-size:16px">atelier</b><button data-act="nav" aria-label="사이드바 접기" title="사이드바 접기" style="width:auto">${ic('side')}</button></div>
+    ${menu.map(([a, i, t, on]) => `<button data-act="${a}" ${cur(on)}>${ic(i)}<span class="nm">${t}</span>${a === 'home' ? cnt(waiting().length) : ''}</button>`).join('')}</div>
+    <div class="scroll">${hd('proj', '프로젝트', `<button class="add" data-act="reg" aria-label="프로젝트 등록" title="프로젝트 등록">${ic('plus')}</button>`)}${S.secs.proj ? S.projects.map(proj).join('') : ''}
+    ${hd('talk', '나눠 둔 대화')}${S.secs.talk ? Object.entries(S.topics).filter(([k]) => k !== 'main').map(([k, t]) => `<button data-act="topic" data-id="${k}" ${cur(talk && S.topic === k)}><span class="nm">${esc(t)}</span></button>`).join('') : ''}</div></nav>`;
+}
+function VariantD(){ // 왼쪽 사이드바에서 고르면 가운데가 바뀐다: 홈=일 목록, 대화=main, 작업공간=그 lead
+  const plan = S.view === 'plan', w = !plan && S.view !== 'main' && find(S.sel);
+  let m;
+  const from = find(S.from), chip = from && !plan ? `<div class="from"><span>main이 함께 보는 작업공간: <b>${esc(from.n)}</b></span><button data-act="unfrom" aria-label="함께 보지 않기">×</button></div>` : '';
+  if (plan || S.view === 'main') m = `<div class="two ${plan ? 'plan' : ''}"><div class="pane">${chat('main', S.main[S.topic], 'main', `<b>main</b>${S.topic === 'main' ? '' : `<span class="mut">${esc(S.topics[S.topic])}</span>`}<span class="sp"></span>${from && !plan ? `<button data-act="open" data-id="${from.id}">← ${esc(from.n)}</button>` : ''}${plan ? '<button data-act="unplan">spec 접기</button>' : planBtn()}`, chip)}</div>${plan ? `<div class="col side">${specPane()}</div>` : ''}</div>`;
+  else if (w) {
+    const rv = w.k === 'review', card = w.k === 'ask' ? `<div class="card"><b>${esc(w.q)}</b>${ask(w)}</div>` : '';
+    m = `<div class="two ${rv ? 'rv' : 'work'}"><div class="pane">${chat('lead', w.chat, 'lead', `<b>lead</b><span>${esc(w.n)}</span><span class="mut">${esc(w.p)}</span><span class="tag">${TAG[w.k]}</span>`, card)}</div>
+      <div class="col side">${rv ? review(w) : `<h3 style="margin-bottom:6px">진행</h3><p>${w.k === 'ask' ? '답을 기다림' : esc(progress(w))}</p>${w.w.length ? `<h3 style="margin:14px 0 6px">worker</h3>${w.w.map(x => `<div class="row"><span>${esc(x[0])}</span><span class="sp"></span><span class="mut">${x[1]}</span></div>`).join('')}` : ''}`}</div></div>`;
+  } else m = `<div class="two"><div class="col">${list(false)}</div></div><div class="dock"><form data-chat="main"><div class="row"><input id="in-main" aria-label="main에게 말하기" placeholder="main에게 말하기" autocomplete="off"><button class="pri">보내기</button></div></form></div>`;
+  return nav() + `<div class="main">${m}</div>`;
+}
+
+function render(focus){
+  $('#proto').innerHTML = `<b>시제품</b><span class="row">${Object.keys(NAMES).map(k => `<button data-act="variant" data-id="${k}" aria-pressed="${k === V}">${k} ${NAMES[k]}</button>`).join('')}</span>
+    <span class="row">${SCENES.map((s, i) => `<button data-act="scene" data-id="${i + 1}" aria-pressed="${i + 1 === scene}">${i + 1} ${s[0]}</button>`).join('')}</span>
+    <span class="try">해 볼 것: ${SCENES[scene - 1][1]} <span style="color:#999">(←/→로 안을 바꿉니다. main과 lead의 답은 정해진 문장입니다.)</span></span>`;
+  if (S.sel !== S.seen) { const w = find(S.sel); if (w) S.open[w.p] = true; S.seen = S.sel; }
+  const navTop = $('.nav .scroll')?.scrollTop;
+  const old = [...document.querySelectorAll('.list')].map(e => e.closest('.col')?.scrollTop)[0];
+  $('#app').className = V;
+  $('#app').innerHTML = V === 'D' ? VariantD() : top() + {A:VariantA, B:VariantB, C:VariantC}[V]();
+  document.querySelectorAll('.log').forEach(l => l.scrollTop = l.scrollHeight);
+  if (old) { const c = $('.list')?.closest('.col'); if (c) c.scrollTop = old; }
+  if (navTop && $('.nav .scroll')) $('.nav .scroll').scrollTop = navTop;
+  if (focus) $(focus)?.focus();
+  history.replaceState(null, '', `#${V}-${scene}`);
+}
+function go(n){ // 장면으로 간다 - 처음 상태에서 다시 시작한다
+  S = fresh(); scene = n;
+    if (n === 2 || n === 3) { S.view = 'plan'; S.topic = 'plan'; }
+  if (n === 4) S.sel = 'pay';
+  if (n === 5) { S.sel = 'login'; S.view = 'ws'; }
+  $('#reg').close(); $('#toast').textContent = '';
+  render(); if (n === 6) $('#reg').showModal();
+}
+function next(done){ // 답한 뒤 다음 기다리는 일로
+  const w = waiting()[0];
+  if (w) { S.sel = w.id; S.view = w.k === 'review' || S.view === 'ws' ? 'ws' : 'home'; toast(`${done} 다음은 “${w.n}”입니다.`); }
+  else { S.sel = null; S.view = 'home'; toast(`${done} 기다리는 일이 없습니다.`); }
+}
+
+function addTopic(name){ const k = 't' + Date.now(); S.topics[k] = name; S.main[k] = []; S.topic = k; if (V === 'D') { S.view = 'main'; S.sel = null; } }
+const ACT = {
+  variant(d){ V = d.id; }, scene(d){ go(+d.id); return true; },
+  pick(d){ const w = find(d.id); if (S.view === 'plan') S.view = 'home';
+    if (V !== 'C' && w.k === 'ask') { S.sel = S.sel === d.id ? null : d.id; S.view = 'home'; } else { S.sel = d.id; S.view = 'ws'; } },
+  open(d){ S.sel = d.id; S.view = 'ws'; S.from = null; },
+  main(){ if (S.sel) S.from = S.sel; S.sel = null; S.topic = 'main'; S.view = 'main'; return '#in-main'; }, unfrom(){ S.from = null; return '#in-main'; },
+  fold(d){ const p = S.projects[d.id]; S.open[p] = !S.open[p]; return `[data-act=fold][data-id="${d.id}"]`; },
+  sec(d){ S.secs[d.id] = !S.secs[d.id]; return `[data-act=sec][data-id=${d.id}]`; },
+  home(){ S.view = 'home'; S.sel = null; S.from = null; },
+  plan(){ S.view = 'plan'; S.sel = null; S.sheet = false; }, sheet(){ S.sheet = true; }, close(){ S.sheet = false; },
+  answer(d){ const w = find(d.id); w.chat.push(['me', d.v], ['ai', '알겠습니다. 이어서 진행합니다.']); w.k = 'work'; w.ago = '방금'; w.w = w.w.map(x => x[1] === '기다림' ? [x[0], '작업 중'] : x); next('답을 전했습니다.'); },
+  merge(d){ const w = find(d.id); w.k = 'done'; w.end = 'merge됨'; w.ago = '방금'; w.chat.push(['act', 'merge함']); next('merge했습니다.'); },
+  back(d){ const t = $('#fix').value.trim(); if (!t) { toast('고칠 점을 먼저 적어 주세요.'); $('#fix').focus(); return true; }
+    const w = find(d.id); w.k = 'work'; w.ago = '방금'; w.w = [['고칠 점 반영', '작업 중']]; w.chat.push(['me', t], ['ai', '고쳐서 다시 검증한 뒤 알려 드리겠습니다.']); next('lead에게 돌려보냈습니다.'); },
+  addcrit(){ S.spec.crit.push(''); return `[data-crit="${S.spec.crit.length - 1}"]`; }, delcrit(d){ S.spec.crit.splice(+d.id, 1); },
+  make(){ if (S.made) return; S.made = true;
+    S.ws.unshift({id:'new', p:'상점', n:S.spec.title || '이름 없는 작업', k:'work', ago:'방금', w:[], chat:[['act', 'main이 spawn함'], ['ai', `spec을 읽었습니다. 완료 조건 ${S.spec.crit.length}개를 확인했고, 일을 나누고 있습니다.`]]});
+    S.main.plan.push(['act', '작업공간을 만들고 lead에게 spec을 넘김']); S.view = V === 'D' ? 'ws' : 'home'; S.sheet = false; S.sel = 'new'; toast('작업공간을 만들었습니다. lead가 spec을 읽고 있습니다.'); },
+  newtopic(){ if (V === 'D' && S.sel) S.from = S.sel; addTopic('새 대화'); return '#in-main'; },
+  topic(d){ S.topic = d.id; S.sel = null; S.from = null; S.view = d.id === 'plan' && !S.made ? 'plan' : 'main'; return '#in-main'; },
+  unplan(){ S.view = 'main'; }, nav(){ S.nav = !S.nav; return '[data-act=nav]'; },
+  reg(){ $('#reg').showModal(); return true; }, regclose(){ $('#reg').close(); return true; },
+};
+document.addEventListener('click', e => { const b = e.target.closest('[data-act]'); if (!b) return; const r = ACT[b.dataset.act](b.dataset); if (r !== true) render(r); });
+document.addEventListener('change', e => { if (e.target.id === 'topic') { S.topic = e.target.value; render('#in-main'); } if (e.target.id === 'proj') { S.proj = e.target.value; S.sel = null; if (S.view === 'ws') S.view = 'home'; render('#proj'); } });
+document.addEventListener('input', e => { const d = e.target.dataset; if (d.spec) S.spec[d.spec] = e.target.value; if (d.crit) S.spec.crit[+d.crit] = e.target.value; });
+document.addEventListener('submit', e => {
+  e.preventDefault();
+  if (e.target.id === 'regf') { const n = $('#regname').value.trim(); if (n && !S.projects.includes(n)) { S.projects.push(n); S.open[n] = S.secs.proj = true; } const c = $('#regrepos').value.split('\n').filter(x => x.trim()).length; $('#reg').close(); render(); return toast(`“${n}”을 등록했습니다. repo ${c}개와 home repo가 있습니다.`); }
+  const i = e.target.querySelector('input'), t = i.value.trim(), key = e.target.dataset.chat; if (!t) return;
+  if (key === 'lead') { find(S.sel).chat.push(['me', t], ['ai', '알겠습니다. 반영하겠습니다.']); return render('#in-lead'); }
+  if (V === 'D' && S.view !== 'plan' && S.view !== 'main') { S.topic = 'main'; S.view = 'main'; S.sel = null; } // 홈에서 말하면 이어지는 대화로 들어간다
+  if (S.topics[S.topic] === '새 대화') S.topics[S.topic] = t;
+  const log = S.main[S.topic]; log.push(['me', t]);
+  if (S.view === 'plan') { S.spec.crit.push(t); log.push(['ai', '완료 조건에 넣었습니다. 표현은 spec에서 바로 고치셔도 됩니다.'], ['act', 'spec을 저장함']); }
+  else log.push(['ai', V === 'D' && find(S.from) ? `“${find(S.from).n}”의 spec과 진행 상황을 보고 답하겠습니다. 코드를 고칠 일이면 그 lead에게 전하겠습니다.` : '확인했습니다. 필요하면 spec으로 정리하겠습니다.']);
+  if (V === 'B' && S.view !== 'plan') S.sheet = true;
+  render('#in-main');
+});
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape' && S.sheet) { S.sheet = false; return render(); }
+  if (e.target.closest('input,textarea,select,dialog') || e.metaKey || e.ctrlKey || e.altKey) return;
+  const d = {ArrowLeft:-1, ArrowRight:1}[e.key]; if (d) { const k = 'DABC'; V = k[(k.indexOf(V) + d + 4) % 4]; render(); }
+});
+function fromHash(){ const m = /^#([ABCD])-([1-6])$/.exec(location.hash); if (m) V = m[1]; go(m ? +m[2] : 1); }
+addEventListener('hashchange', fromHash);
+fromHash();
+}
+</script>
+</body>
+</html>
