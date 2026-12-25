@@ -2,23 +2,29 @@
 
 개인용 macOS 앱. 내 코드 저장소들과 그 위에서 하는 작업을 agent와 대화하며 다룬다.
 
-세 축의 이름만 한국어로 쓰고, 나머지 기술 용어는 번역하지 않고 영어 그대로 쓴다.
+두 축의 이름만 한국어로 쓰고, 나머지 기술 용어는 번역하지 않고 영어 그대로 쓴다.
 
 ## Language
 
-### 세 축
+### 두 축
 
 **프로젝트** (Project):
-이 Mac에 있는 git 저장소 루트 하나를 아틀리에에 등록한 것. 이름, 경로, 기본 branch, 설명을 가진다.
-_Avoid_: repo, 하위 폴더 프로젝트
-
-**프로젝트 그룹** (ProjectGroup):
-여러 프로젝트를 묶고, 그 묶음이 함께 쓰는 agent 설정을 제 group folder에서 관리하는 주체. 한 프로젝트는 여러 그룹에 들 수도, 어느 그룹에도 들지 않을 수도 있다.
-_Avoid_: Space, Service, 서비스
+함께 다루는 repo들과, 그 repo들이 함께 쓰는 agent 설정과 지식을 묶은 단위. home repo 하나와 repo 여럿을 가지며, repo가 하나뿐일 수도 있다.
+_Avoid_: 프로젝트 그룹, ProjectGroup, 그룹, Space, Service, 서비스
 
 **작업공간** (Workspace):
-scope 하나 위에서 하는 작업 하나. 작업공간의 branch 하나와 필요한 프로젝트마다 그 branch의 worktree 하나, spec folder 하나, history 하나로 이루어진다. sub agent가 쓰는 sub-branch가 작업공간의 branch에서 갈라진다. active이거나 archived이다.
+프로젝트 하나 위에서 하는 작업 하나. 작업공간의 branch 하나와 필요한 repo마다 그 branch의 worktree 하나, spec folder 하나, history 하나로 이루어진다. sub agent가 쓰는 sub-branch가 작업공간의 branch에서 갈라진다. active이거나 archived이다.
 _Avoid_: Work, 작업, 워크스페이스, 작업 공간
+
+### 프로젝트를 이루는 것
+
+**repo**:
+이 Mac에 있는 git 저장소 루트 하나를 프로젝트에 등록한 것. 이름, 경로, 기본 branch, 설명을 가진다. 한 repo는 여러 프로젝트에 들 수 있다. 작업공간의 agent는 그 프로젝트의 repo를 모두 읽을 수 있고, 쓰기는 worktree에서 한다.
+_Avoid_: 프로젝트, 하위 폴더
+
+**home repo**:
+프로젝트가 함께 쓰는 agent 설정(지시문, skill, MCP 설정, subagent와 command, 지식 문서)을 두는 git 저장소. 프로젝트마다 하나다. repo 하나에만 맞는 설정은 그 repo에 남는다. 작업공간 밖의 자리인 home과는 다른 것이다.
+_Avoid_: group folder, 그룹 폴더, home
 
 ### agent와 Runtime
 
@@ -31,7 +37,7 @@ agent를 돌리는 프로그램. ACP Registry에 있거나 사람이 직접 등�
 _Avoid_: 하네스, 엔진, ACP agent
 
 **agent definition**:
-spawn할 때 고르는 agent의 정의. 이름, Runtime, 모델, 지시문을 담는다. 사용자 전역 것은 `reviewer`, 그룹 것은 `payments:reviewer`처럼 그룹 이름을 앞에 붙여 부른다. 평소 말의 "reviewer agent"는 이 정의로 spawn한 agent다.
+spawn할 때 고르는 agent의 정의. 이름, Runtime, 모델, 지시문을 담는다. 사용자 전역 것은 `reviewer`, 프로젝트 것은 `payments:reviewer`처럼 프로젝트 이름을 앞에 붙여 부른다. 평소 말의 "reviewer agent"는 이 정의로 spawn한 agent다.
 _Avoid_: role, persona, preset, profile
 
 ### agent의 자리
@@ -78,14 +84,6 @@ _Avoid_: done, 끝남, 완료
 
 ### 작업공간을 이루는 것
 
-**scope**:
-작업공간이 딛고 선 프로젝트 그룹 하나 또는 프로젝트 하나. scope 안의 프로젝트는 agent가 읽을 수 있고, agent 설정은 scope에서 실린다. 프로젝트에서 그 프로젝트를 담은 그룹으로 넓힐 수만 있다.
-_Avoid_: background, 바탕, base, anchor
-
-**group folder**:
-프로젝트 그룹이 함께 쓰는 agent 설정(지시문, skill, MCP 설정, subagent와 command, 지식 문서)을 두는 폴더. 프로젝트 저장소의 agent 설정과 구조는 같고, 내용은 그룹의 것이다.
-_Avoid_: 그룹 폴더
-
 **sub-branch**:
 작업공간의 branch에서 갈라져 sub agent 하나가 따로 쓰는 branch. 일이 끝나면 작업공간의 branch로 merge된다.
 _Avoid_: 서브 브랜치, 하위 branch, child branch
@@ -95,17 +93,17 @@ _Avoid_: 서브 브랜치, 하위 branch, child branch
 _Avoid_: 스펙 폴더, spec dir, 문서 폴더
 
 **history**:
-작업공간에 일어난 일의 기록. 작업공간 자체의 변화(만들기, 프로젝트 더하고 빼기, scope 넓히기, archive와 reopen)와 그 안에서 일어난 git 작업(commit, push, PR)을 담는다.
+작업공간에 일어난 일의 기록. 작업공간 자체의 변화(만들기, repo 더하고 빼기, archive와 reopen)와 그 안에서 일어난 git 작업(commit, push, PR)을 담는다.
 _Avoid_: 작업 이력, log, timeline
 
-**scope snapshot**:
-archive하는 순간 scope의 구조를 적은 기록: scope의 종류와 이름, 그룹이었다면 그때의 프로젝트 목록과 경로, worktree가 있던 프로젝트, group folder가 git 저장소면 그 commit. group folder의 내용은 담지 않는다.
-_Avoid_: 백업, scope 사본
+**project snapshot**:
+archive하는 순간 프로젝트의 구조를 적은 기록: 프로젝트의 이름, 그때의 repo 목록과 경로, worktree가 있던 repo, home repo의 commit. home repo의 내용은 담지 않는다.
+_Avoid_: scope snapshot, 백업, 프로젝트 사본
 
 ### 작업공간의 수명
 
 **archive**:
-작업공간의 worktree를 치우고 컨텍스트만 남기는 일. history, 대화 기록, spec folder, 프로젝트마다 마지막 branch와 commit, 그 순간 scope의 구조(scope snapshot)가 남는다.
+작업공간의 worktree를 치우고 컨텍스트만 남기는 일. history, 대화 기록, spec folder, repo마다 마지막 branch와 commit, 그 순간 프로젝트의 구조(project snapshot)가 남는다.
 _Avoid_: 보관, done, 완료
 
 **reopen**:
