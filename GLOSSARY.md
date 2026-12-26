@@ -2,7 +2,7 @@
 
 개인용 macOS 앱. 내 코드 저장소들과 그 위에서 하는 작업을 agent와 대화하며 다룬다.
 
-두 축의 이름과 초안, 시안만 한국어로 쓰고, 나머지 기술 용어는 번역하지 않고 영어 그대로 쓴다.
+두 축의 이름과 초안, 시안, 목표, 일정만 한국어로 쓰고, 나머지 기술 용어는 번역하지 않고 영어 그대로 쓴다.
 
 ## Language
 
@@ -26,10 +26,14 @@ _Avoid_: 프로젝트, 하위 폴더
 프로젝트가 함께 쓰는 agent 설정(지시문, skill, MCP 설정, subagent와 command, 지식 문서)을 두는 git 저장소. 프로젝트마다 하나다. repo 하나에만 맞는 설정은 그 repo에 남는다.
 _Avoid_: group folder, 그룹 폴더, home
 
+**목표** (Goal):
+프로젝트가 어디로 가는지 적은 문서. 무엇을 이루려 하는지, 지금 무엇에 집중하는지, 그동안 정한 것과 이유를 한 쪽 안에 담는다. 프로젝트마다 하나이고, main이 고치자고 제안하면 사람이 받아들인다. 작업공간 하나의 완료 조건과는 다른 것이다.
+_Avoid_: 로드맵, 마일스톤, 비전
+
 ### agent와 Runtime
 
 **agent**:
-말을 거는 상대. 대화와, 그 대화를 이어 가는 Runtime 세션으로 이루어진다. Runtime 세션이 다시 떠도 같은 agent다. lead와 worker는 대화가 하나이고, main은 주제마다 대화를 따로 둔다.
+말을 거는 상대. 대화와, 그 대화를 이어 가는 Runtime 세션으로 이루어진다. Runtime 세션이 다시 떠도 같은 agent다. lead, worker, researcher는 대화가 하나이고, main은 주제마다 대화를 따로 둔다.
 _Avoid_: bot, 봇, 에이전트, 세션, Thread, 채팅
 
 **Runtime**:
@@ -43,7 +47,7 @@ _Avoid_: role, persona, preset, profile
 ### agent의 역할
 
 **main**:
-작업공간 밖에서 사람과 기획하고, 프로젝트와 작업공간을 관리하는 agent. 아틀리에에 하나다. 코드와 파일을 직접 쓰지 않으며, spec은 아틀리에 도구로 남긴다. 대화가 여럿이어도 같은 지시문과 지식을 쓰는 하나의 agent다.
+작업공간 밖에서 사람과 기획하고, 프로젝트와 작업공간을 관리하는 agent. 아틀리에에 하나다. 코드와 파일을 직접 쓰지 않으며, spec은 아틀리에 도구로 남긴다. 넓게 읽는 일은 researcher에게 맡긴다. 대화가 여럿이어도 같은 지시문과 지식을 쓰는 하나의 agent다.
 _Avoid_: home agent, main agent, bot, 메인 에이전트, 오케스트레이터
 
 **lead**:
@@ -53,6 +57,10 @@ _Avoid_: main agent, 리드 에이전트, 대표 agent, owner
 **worker**:
 작업공간 안에서 lead나 사람이 spawn한 agent. 코드를 쓰면 자기 sub-branch에서 쓰고, 읽기만 하면 작업공간의 worktree를 읽는다. Runtime이 원래 가진 subagent와는 다른 것이다.
 _Avoid_: sub agent, subagent, helper, 보조 agent
+
+**researcher**:
+main이 작업공간 밖에 spawn해 넓게 읽는 일을 맡기는 agent. 코드와 문서를 읽기만 하고, 마지막 답을 main에게 돌려준다. Runtime이 원래 가진 subagent와는 다른 것이다.
+_Avoid_: 읽기 전용 agent, 조사 agent, reader, scout, subagent
 
 **spawn**:
 새 agent를 띄우는 일. lead는 작업공간을 만들 때 띄우며, 그 일의 spec을 spec folder에 남겨 넘긴다.
@@ -81,6 +89,12 @@ _Avoid_: 기획 중인 작업공간, 임시 spec, 드래프트
 **시안** (Mockup):
 기획하면서 눈으로 보고 정하려고 main이 만드는 화면. spec에 붙어 lead에게 함께 넘어간다.
 _Avoid_: 목업, 시제품, prototype
+
+### 저절로 시작하는 것
+
+**일정** (Schedule):
+정한 시각에 main에게 보낼 말. 시각과 할 말로 이루어진다. 사람이 없을 때는 초안까지만 만들고 작업공간을 시작하지 않는다.
+_Avoid_: 루틴, 자동화, 배치, cron
 
 ### 작업공간을 이루는 것
 
