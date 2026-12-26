@@ -1,7 +1,18 @@
 [workspace]
-resolver = "2"
-members = ["crates/atelier-core", "crates/atelier-cli", "crates/atelier-test-bridge", "crates/atelier-acp", "src-tauri"]
+resolver = "3"
+members = ["crates/*", "apps/desktop/src-tauri"]
+
+[workspace.package]
+version = "0.0.0"
+edition = "2024"
+publish = false
 
 [workspace.dependencies]
+atelier-daemon = { path = "crates/atelier-daemon" }
+atelier-protocol = { path = "crates/atelier-protocol" }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
+
+# 운영체제 함수를 직접 부르려면 unsafe가 필요하다. 그 일은 atelier-os에만 둔다.
+[workspace.lints.rust]
+unsafe_code = "forbid"

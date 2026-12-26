@@ -1,82 +1,24 @@
-# atelier
+# 아틀리에
 
-로컬 프로젝트·작업(Work) 데이터를 관리하는 macOS 데스크톱 앱 + AI용 MCP 서버.
-**사람은 앱을 쓰고, AI는 MCP 도구를 씁니다.**
-데이터는 `~/.atelier/`에 저장되며, 앱과 MCP 서버가 `atelier-core`를 통해 같은 데이터를 읽고 씁니다.
+내 코드 저장소들과 그 위에서 하는 작업을 agent와 대화하며 다루는 개인용 macOS 앱.
 
-## 설치 (릴리스)
+지금은 v2를 처음부터 만드는 중이고, 아직 설치해서 쓸 수 없다. 쓸 수 있는 v1은 [Releases](https://github.com/Broco98/atelier/releases)에, 그 코드는 `v1-final` 태그에 있다.
 
-macOS Apple Silicon 전용. 한 줄로 앱 + Gatekeeper 해제 + `atelier` 바이너리 + MCP 서버 등록까지 끝납니다 (멱등 — 실패 시 재실행하면 이어서 진행):
+- 말: [`GLOSSARY.md`](GLOSSARY.md)
+- 구조와 순서: [전체 설계](https://github.com/Broco98/atelier/issues/689)
+- 코드 규칙: [`docs/agents/code.md`](docs/agents/code.md)
 
-```sh
-curl -fsSL https://github.com/Broco98/atelier/releases/latest/download/install.sh | bash
-```
+## 개발
 
-<details>
-<summary>수동 설치</summary>
-
-[Releases](https://github.com/Broco98/atelier/releases)에서 다운로드.
-
-**앱** — dmg를 열어 `atelier.app`을 Applications로 복사. 미서명 앱이라 Gatekeeper 해제가 한 번 필요:
+Rust(rustup), Node 24, pnpm이 필요하다.
 
 ```sh
-xattr -cr /Applications/atelier.app
+pnpm install
+pnpm verify                          # 모든 검사. CI와 같다
+pnpm dev                             # desktop
+
+cargo run -p atelier-cli -- daemon       # 데몬
+cargo run -p atelier-cli -- call hello   # 다른 터미널에서
 ```
 
-**바이너리** — 압축을 풀어 PATH에 놓고 MCP 서버를 등록:
-
-```sh
-tar -xzf atelier-cli-*.tar.gz
-sudo mv atelier /usr/local/bin/
-atelier mcp install
-```
-
-</details>
-
-## AI 인터페이스 (MCP)
-
-`atelier` 바이너리는 사람용 명령을 갖지 않습니다. 명령은 둘뿐입니다:
-
-```bash
-atelier mcp            # 표준입출력 MCP 서버 실행 — 호스트가 서브프로세스로 띄웁니다
-atelier mcp install    # 설치된 호스트(Claude Code · Codex)에 이 서버를 등록 (+ 남은 스킬 폴더 정리)
-```
-
-등록되면 AI가 도구 9개로 Atelier를 조작합니다 — 프로젝트 조회·등록·수정,
-작업 조회·시작·프로젝트 추가·상태 변경·제거. 사용법(개념·브랜치 컨벤션·spec 규약)은
-서버가 지침으로 직접 주입하므로 **별도 스킬 문서를 설치하지 않습니다.**
-
-**프로젝트 삭제는 앱에서만** 합니다. 사람이 하는 조작은 전부 앱이 담당합니다.
-
-`atelier mcp install`은 **Claude Code와 Codex**를 자동 등록합니다. 설치돼 있는 것만
-등록하고, 없거나 등록에 실패한 호스트는 직접 칠 한 줄을 그 자리에 출력합니다 — 한쪽의
-사정이 다른 쪽을 막지 않습니다.
-
-<details>
-<summary>그 밖의 호스트에 직접 등록하기</summary>
-
-stdio 서버로 아래를 등록하세요 — 실행 명령 `atelier`, 인자 `["mcp"]`.
-
-```json
-// Gemini CLI — ~/.gemini/settings.json
-{ "mcpServers": { "atelier": { "command": "/usr/local/bin/atelier", "args": ["mcp"] } } }
-```
-
-</details>
-
-## Development
-
-- 앱: `pnpm tauri dev`
-- 검증: `pnpm verify` — 타입·Rust·프론트엔드·브라우저를 한 번에. `--full`은 여기에 관통 층(L4)을 더합니다 — 진짜 코어·파일시스템·git을 타고, 데이터 루트는 임시 폴더로 격리됩니다
-- 브라우저 층 준비(최초 1회): `pnpm exec playwright install webkit`
-- 실패 증거: 브라우저 층이 실패하면 `test-results/<테스트>/` 아래에 스크린샷·콘솔·DOM·IPC 호출 순서·실패 지점이 남습니다(L4는 임시 데이터 루트에 무엇이 생겼는지도). 실행마다 통째로 비워지며, 통과한 실행은 증거를 남기지 않습니다(실행 기록 `.last-run.json`만 남습니다)
-- CLI 로컬 설치: `cargo install --path crates/atelier-cli`
-
-## Release
-
-main에서 버전을 올리고 태그를 push하면 GitHub Actions가 dmg·앱 tar.gz·CLI tar.gz·install.sh를 빌드해 릴리스를 자동 publish합니다.
-
-```sh
-scripts/bump-version.sh 0.2.0   # 매니페스트 5곳 + Cargo.lock 갱신, 커밋·태그 생성
-git push origin HEAD --follow-tags
-```
+개발 빌드의 데이터는 `~/.atelier-v2-dev`에 있다. `ATELIER_DATA_DIR`로 바꿀 수 있다.
