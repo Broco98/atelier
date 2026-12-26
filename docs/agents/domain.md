@@ -50,8 +50,8 @@ If your output contradicts an existing ADR, surface it explicitly rather than si
 
 > _Contradicts ADR-0007 (event-sourced orders), but worth reopening because…_
 
-## v1 vocabulary (`CONTEXT.md`)
+## v1 vocabulary
 
-`CONTEXT.md` is the v1 vocabulary, frozen with the `v1-final` tag. Read it only to
-understand v1 code; don't take its terms (Space, Work, Host, …) as the current
-language. v2 terms are settled in `GLOSSARY.md` by `/domain-modeling`.
+v1's vocabulary is `CONTEXT.md` at the `v1-final` tag (`git show v1-final:CONTEXT.md`).
+Read it only to understand v1 code you are copying a part from. Space, Work, Thread
+and the rest of its terms are renamed to `GLOSSARY.md` terms on the way in.

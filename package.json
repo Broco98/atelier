@@ -1,0 +1,14 @@
+{
+  "name": "atelier",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@11.15.0",
+  "scripts": {
+    "dev": "pnpm --filter @atelier/desktop tauri dev",
+    "protocol": "ATELIER_WRITE_PROTOCOL=1 cargo test -p atelier-protocol --test typescript",
+    "verify": "node scripts/verify.mjs"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "^2.6.12"
+  }
+}
